@@ -1,0 +1,16 @@
+[package]
+name = "host-viewer"
+version = "0.1.0"
+edition.workspace = true
+license-file.workspace = true
+publish = false
+description = "PC-side software reference renderer for Descent levels (writes PNGs)."
+
+[dependencies]
+ascent-formats = { path = "../../crates/ascent-formats", features = ["std"] }
+ascent-render = { path = "../../crates/ascent-render", features = ["std"] }
+ascent-engine = { path = "../../crates/ascent-engine" }
+miniz_oxide = "0.8"
+
+[dev-dependencies]
+ascent-engine = { path = "../../crates/ascent-engine" }

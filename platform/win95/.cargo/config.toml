@@ -1,0 +1,9 @@
+[build]
+# Path is relative to the directory containing this .cargo directory.
+target = "i586-ascent-win95.json"
+
+[unstable]
+build-std = ["core", "alloc"]
+# compiler_builtins provides memcpy/memset/memcmp (no C runtime is linked).
+build-std-features = ["compiler-builtins-mem"]
+json-target-spec = true

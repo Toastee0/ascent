@@ -1,0 +1,43 @@
+/target
+# Copyrighted inputs: never commit. Users supply their own purchased game files.
+/gamedata/*
+!/gamedata/README.md
+# Third-party reference material (datasheets, VBIOS, cloned repos) - local only
+/reference/
+/tools/*
+!/tools/host-viewer/
+!/tools/record/
+!/tools/publish/
+
+# DOSBox 0.74 drops these in its cwd
+stdout.txt
+stderr.txt
+
+# emu/: track scripts + docs only; VMs, disks, ROMs, media, binaries, logs and the 86Box clone stay local
+/emu/*
+!/emu/README.md
+!/emu/NV1-INTEGRATION.md
+!/emu/build-86box.ps1
+!/emu/build-86box.sh
+!/emu/launch-win95-vm.bat
+!/emu/make-dos-disk.sh
+!/emu/run-in-86box.ps1
+!/emu/run-in-win95.ps1
+!/emu/make-win95-dx5.ps1
+!/emu/vmdisk.ps1
+!/emu/build-86box-nv1.ps1
+!/emu/nv1-probe.ps1
+!/emu/nv1-vm.ps1
+!/emu/nv1-w95-run.ps1
+!/emu/nv1/
+!/emu/voodoo-w95-run.ps1
+!/emu/agent.py
+
+# Machine-specific MCP registration (absolute paths on Phobos)
+/.mcp.json
+
+# Test zips for real-hardware testers (rebuildable)
+/dist/
+
+# Python byte code
+__pycache__/

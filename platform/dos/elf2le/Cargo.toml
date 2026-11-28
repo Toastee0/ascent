@@ -1,0 +1,11 @@
+[workspace]
+
+[package]
+name = "elf2le"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Convert a 2-segment i386 ELF (linked with --emit-relocs) into a DOS/32A-bound LE executable"
+
+[dependencies]

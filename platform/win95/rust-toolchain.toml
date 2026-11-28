@@ -1,0 +1,7 @@
+# Pinned nightly: needed for -Z build-std (core/alloc for the custom i586 target)
+# and for custom target JSON support. Bump deliberately and re-run the
+# instruction audit in build.ps1 when you do.
+[toolchain]
+channel = "nightly-2026-10-24-x86_64-pc-windows-gnu"
+components = ["rust-src", "llvm-tools"]
+profile = "minimal"

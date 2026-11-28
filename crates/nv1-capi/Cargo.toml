@@ -1,0 +1,12 @@
+[package]
+name = "nv1-capi"
+version = "0.1.0"
+edition.workspace = true
+license = "MIT"
+description = "C ABI over nv1-model, linked into our 86Box fork as a static library (emu/86Box src/video/nv/nv1/nv1_device.c)."
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+nv1-model = { path = "../nv1-model" }

@@ -1,0 +1,40 @@
+# Standalone workspace (NOT a member of the repo-root workspace) so it can use
+# its own toolchain, custom target JSON and build-std settings.
+[workspace]
+
+[package]
+name = "ascent-dos"
+version = "0.1.0"
+edition = "2021"
+license-file = "../../LICENSE.md"
+publish = false
+
+[[bin]]
+name = "ascent"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+linked_list_allocator = { version = "0.10.5", default-features = false }
+# Shared no_std + alloc game crates, compiled for this target.
+ascent-formats = { path = "../../crates/ascent-formats", default-features = false }
+ascent-render = { path = "../../crates/ascent-render", default-features = false }
+ascent-engine = { path = "../../crates/ascent-engine", default-features = false }
+ascent-audio = { path = "../../crates/ascent-audio", default-features = false }
+ascent-net = { path = "../../crates/ascent-net", default-features = false }
+ascent-netgame = { path = "../../crates/ascent-netgame", default-features = false }
+# The IP stack over the packet driver (inet.rs): Ethernet, ARP, IPv4, ICMP echo, UDP and
+# the DHCP client only (no TCP, no IPv6, no DNS).
+smoltcp = { version = "0.14.0", default-features = false, features = ["alloc", "medium-ethernet", "proto-ipv4", "proto-dhcpv4", "socket-udp", "socket-dhcpv4", "auto-icmp-echo-reply"] }
+
+[profile.dev]
+panic = "abort"
+opt-level = 1
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+lto = "fat"
+codegen-units = 1
+debug = "line-tables-only"

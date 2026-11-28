@@ -1,0 +1,28 @@
+{
+  "arch": "x86",
+  "cpu": "pentium",
+  "data-layout": "e-m:e-p:32:32-p270:32:32-p271:32:32-p272:64:64-i128:128-f64:32:64-f80:32-n8:16:32-S128",
+  "llvm-target": "i586-unknown-none-elf",
+  "target-pointer-width": 32,
+  "os": "none",
+  "vendor": "unknown",
+  "executables": true,
+  "linker-flavor": "gnu-lld",
+  "linker": "rust-lld",
+  "panic-strategy": "abort",
+  "relocation-model": "static",
+  "position-independent-executables": false,
+  "static-position-independent-executables": false,
+  "eh-frame-header": false,
+  "default-uwtable": false,
+  "frame-pointer": "always",
+  "max-atomic-width": 64,
+  "has-thread-local": false,
+  "stack-probes": { "kind": "inline" },
+  "metadata": {
+    "description": "Ascent: i586 (Pentium P5, x87, no CMOV/MMX/SSE) 32-bit flat DOS via DOS/32A (LE)",
+    "tier": 3,
+    "host_tools": false,
+    "std": false
+  }
+}

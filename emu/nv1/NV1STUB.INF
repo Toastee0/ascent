@@ -1,0 +1,23 @@
+; NV1STUB.INF: a do-nothing driver for the NV1's PCI function 1 (PCI\VEN_104A&DEV_0009,
+; class 04/80, the audio/game-port half of the chip). Without a driver Win95 opens the
+; "New Hardware Found: PCI Multimedia Device" wizard on every boot. This installs it as a
+; System device with no files and no services, so it shows as working and stays quiet.
+; Ascent emulator use only (emu\nv1-make-stub.ps1).
+
+[Version]
+Signature="$CHICAGO$"
+Class=System
+Provider=%Ascent%
+
+[Manufacturer]
+%Mfg%=Mfg
+
+[Mfg]
+%NV1Func1%=NV1Stub_Install,PCI\VEN_104A&DEV_0009
+
+[NV1Stub_Install]
+
+[Strings]
+Ascent="Ascent"
+Mfg="SGS-Thomson / NVIDIA"
+NV1Func1="NV1 multimedia function (no driver)"

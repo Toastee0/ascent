@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "tools/host-viewer"]
+
+[workspace.package]
+edition = "2021"
+license-file = "LICENSE.md"
+
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = true
+codegen-units = 1
+
+[profile.dev]
+panic = "abort"

@@ -1,0 +1,2 @@
+Hello from TEST.TXT - read by Rust via DOS/32A INT 21h AH=3Fh.
+Second line.

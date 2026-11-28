@@ -1,0 +1,967 @@
+# Windows 95 OSR2 (4.00.1111, "95 B") import allow-list for check-pe.ps1
+#
+# Format:   [dll]          section (lower-case DLL name)
+#           Name           allowed
+#           Name ?stub     exported by Win95 but a stub / not implemented there (WARN)
+#           Name ?verify   believed present on 95 OSR2 but low confidence (WARN)
+#           !Name  reason  known NOT in Win95 OSR2: build FAILS with the reason
+# Anything not listed FAILS ("not on the allow-list"). Unicode "W" functions are
+# deliberately absent: on Win95 nearly all of them are stubs that fail with
+# ERROR_CALL_NOT_IMPLEMENTED (only a handful such as TextOutW, MessageBoxW,
+# lstrlenW work). Use the "A" functions.
+#
+# IMPORTANT, how this was compiled and how far to trust it:
+# - Modern docs.microsoft.com "Minimum supported client" lines are NOT usable
+#   for this: since ~2015 they say "Windows 2000 Professional" for nearly every
+#   classic API, Win95 info was removed. So:
+# - kernel32: HIGH confidence. Derived from Geoff Chappell's KERNEL32 export
+#   history (exports by name in 3.51 minus those marked "NT only" / "NT-only in
+#   4.0", plus "Windows" exports first in 4.0):
+#     https://www.geoffchappell.com/studies/windows/win32/kernel32/history/names351.htm
+#     https://www.geoffchappell.com/studies/windows/win32/kernel32/history/names40.htm
+#   Stub markers come from the MSDN Library (1996-2001) "Windows 95: not
+#   supported / stub" remarks as remembered, i.e. MEDIUM confidence.
+# - user32, gdi32, winmm, advapi32: MEDIUM confidence. Hand-curated from the
+#   classic Win32 API (Win95 SDK / MSDN Library era "Requires Windows 95 or
+#   later"), restricted to long-standing ANSI APIs. Deny entries are APIs
+#   documented as Windows 98 / NT 4.0 SP3 / 2000 or later.
+# - ddraw: MEDIUM. Only the DirectX 1-3 era entry points. Win95 OSR2 does not
+#   necessarily include DirectX; the NV1 driver package installs it (DSETUP).
+# - Nothing here has been checked against real Win95 OSR2 DLLs (no media). When
+#   the 86Box VM exists, dump its C:\WINDOWS\SYSTEM\{KERNEL32,USER32,GDI32,
+#   DDRAW,WINMM,ADVAPI32}.DLL exports with `llvm-objdump -p` and replace these
+#   sections with the real lists (check-pe.ps1 -DumpExports helps).
+
+[kernel32.dll]
+AddAtomA
+AllocConsole
+AreFileApisANSI
+Beep
+BuildCommDCBA
+BuildCommDCBAndTimeoutsA
+CallNamedPipeA
+ClearCommBreak
+ClearCommError
+CloseHandle
+CommConfigDialogA
+CompareFileTime
+CompareStringA
+ContinueDebugEvent
+ConvertDefaultLocale
+CopyFileA
+CreateConsoleScreenBuffer
+CreateDirectoryA
+CreateDirectoryExA
+CreateEventA
+CreateFileA
+CreateFileMappingA
+CreateMailslotA
+CreateMutexA
+CreatePipe
+CreateProcessA
+CreateSemaphoreA
+CreateThread
+CreateToolhelp32Snapshot
+DebugActiveProcess
+DebugBreak
+DeleteAtom
+DeleteCriticalSection
+DeleteFileA
+DeviceIoControl
+DisableThreadLibraryCalls
+DosDateTimeToFileTime
+DuplicateHandle
+EnterCriticalSection
+EnumCalendarInfoA
+EnumDateFormatsA
+EnumResourceLanguagesA
+EnumResourceNamesA
+EnumResourceTypesA
+EnumSystemCodePagesA
+EnumSystemLocalesA
+EnumTimeFormatsA
+EscapeCommFunction
+ExitProcess
+ExitThread
+ExpandEnvironmentStringsA
+FatalAppExitA
+FatalExit
+FileTimeToDosDateTime
+FileTimeToLocalFileTime
+FileTimeToSystemTime
+FillConsoleOutputAttribute
+FillConsoleOutputCharacterA
+FindAtomA
+FindClose
+FindCloseChangeNotification
+FindFirstChangeNotificationA
+FindFirstFileA
+FindNextChangeNotification
+FindNextFileA
+FindResourceA
+FindResourceExA
+FlushConsoleInputBuffer
+FlushFileBuffers
+FlushInstructionCache
+FlushViewOfFile
+FoldStringA
+FormatMessageA
+FreeConsole
+FreeEnvironmentStringsA
+FreeLibrary
+FreeLibraryAndExitThread
+FreeResource
+GenerateConsoleCtrlEvent
+GetACP
+GetAtomNameA
+GetCPInfo
+GetCommConfig
+GetCommMask
+GetCommModemStatus
+GetCommProperties
+GetCommState
+GetCommTimeouts
+GetCommandLineA
+GetComputerNameA
+GetConsoleCP
+GetConsoleCursorInfo
+GetConsoleMode
+GetConsoleOutputCP
+GetConsoleScreenBufferInfo
+GetConsoleTitleA
+GetCurrencyFormatA
+GetCurrentDirectoryA
+GetCurrentProcess
+GetCurrentProcessId
+GetCurrentThread
+GetCurrentThreadId
+GetDateFormatA
+GetDefaultCommConfigA
+GetDiskFreeSpaceA
+GetDiskFreeSpaceExA        # OSR2 (4.00.1111) and later only - NOT retail Win95 (Chappell: "begins in OSR2")
+GetDriveTypeA
+GetEnvironmentStrings
+GetEnvironmentStringsA
+GetEnvironmentVariableA
+GetExitCodeProcess
+GetExitCodeThread
+GetFileAttributesA
+GetFileInformationByHandle
+GetFileSize
+GetFileTime
+GetFileType
+GetFullPathNameA
+GetLargestConsoleWindowSize
+GetLastError
+GetLocalTime
+GetLocaleInfoA
+GetLogicalDriveStringsA
+GetLogicalDrives
+GetMailslotInfo
+GetModuleFileNameA
+GetModuleHandleA
+GetNumberFormatA
+GetNumberOfConsoleInputEvents
+GetNumberOfConsoleMouseButtons
+GetOEMCP
+GetOverlappedResult
+GetPriorityClass
+GetPrivateProfileIntA
+GetPrivateProfileSectionA
+GetPrivateProfileSectionNamesA
+GetPrivateProfileStringA
+GetPrivateProfileStructA
+GetProcAddress
+GetProcessAffinityMask
+GetProcessHeap
+GetProcessHeaps ?stub
+GetProcessShutdownParameters
+GetProcessTimes ?stub
+GetProcessVersion
+GetProcessWorkingSetSize ?stub
+GetProfileIntA
+GetProfileSectionA
+GetProfileStringA
+GetShortPathNameA
+GetStartupInfoA
+GetStdHandle
+GetStringTypeA
+GetStringTypeExA
+GetSystemDefaultLCID
+GetSystemDefaultLangID
+GetSystemDirectoryA
+GetSystemInfo
+GetSystemPowerStatus
+GetSystemTime
+GetSystemTimeAdjustment ?stub
+GetSystemTimeAsFileTime
+GetTempFileNameA
+GetTempPathA
+GetThreadContext
+GetThreadLocale
+GetThreadPriority
+GetThreadSelectorEntry
+GetThreadTimes ?stub
+GetTickCount
+GetTimeFormatA
+GetTimeZoneInformation
+GetUserDefaultLCID
+GetUserDefaultLangID
+GetVersion
+GetVersionExA
+GetVolumeInformationA
+GetWindowsDirectoryA
+GlobalAddAtomA
+GlobalAlloc
+GlobalCompact
+GlobalDeleteAtom
+GlobalFindAtomA
+GlobalFix
+GlobalFlags
+GlobalFree
+GlobalGetAtomNameA
+GlobalHandle
+GlobalLock
+GlobalMemoryStatus
+GlobalReAlloc
+GlobalSize
+GlobalUnWire
+GlobalUnfix
+GlobalUnlock
+GlobalWire
+Heap32First
+Heap32ListFirst
+Heap32ListNext
+Heap32Next
+HeapAlloc
+HeapCompact
+HeapCreate
+HeapDestroy
+HeapFree
+HeapReAlloc
+HeapSize
+HeapValidate ?verify
+HeapWalk ?stub
+InitAtomTable
+InitializeCriticalSection
+InterlockedDecrement        # Win95 returns only the sign (<0, 0, >0), not the value
+InterlockedExchange
+InterlockedIncrement        # Win95 returns only the sign (<0, 0, >0), not the value
+IsBadCodePtr
+IsBadHugeReadPtr
+IsBadHugeWritePtr
+IsBadReadPtr
+IsBadStringPtrA
+IsBadWritePtr
+IsDBCSLeadByte
+IsDBCSLeadByteEx
+IsValidCodePage
+IsValidLocale
+LCMapStringA
+LeaveCriticalSection
+LoadLibraryA
+LoadLibraryExA
+LoadModule
+LoadResource
+LocalAlloc
+LocalCompact
+LocalFileTimeToFileTime
+LocalFlags
+LocalFree
+LocalHandle
+LocalLock
+LocalReAlloc
+LocalShrink
+LocalSize
+LocalUnlock
+LockFile
+LockResource
+MapViewOfFile
+MapViewOfFileEx
+Module32First
+Module32Next
+MoveFileA
+MulDiv
+MultiByteToWideChar
+OpenEventA
+OpenFile
+OpenFileMappingA
+OpenMutexA
+OpenProcess
+OpenSemaphoreA
+OutputDebugStringA
+PeekConsoleInputA
+PeekNamedPipe
+Process32First
+Process32Next
+PulseEvent
+PurgeComm
+QueryPerformanceCounter     # Win95: 1.193182 MHz (PIT); may be unavailable -> check the BOOL
+QueryPerformanceFrequency
+RaiseException
+ReadConsoleA
+ReadConsoleInputA
+ReadConsoleOutputA
+ReadConsoleOutputAttribute
+ReadConsoleOutputCharacterA
+ReadFile
+ReadProcessMemory
+ReleaseMutex
+ReleaseSemaphore
+RemoveDirectoryA
+ResetEvent
+ResumeThread
+RtlUnwind
+ScrollConsoleScreenBufferA
+SearchPathA
+SetCommBreak
+SetCommConfig
+SetCommMask
+SetCommState
+SetCommTimeouts
+SetComputerNameA
+SetConsoleActiveScreenBuffer
+SetConsoleCP ?stub
+SetConsoleCtrlHandler
+SetConsoleCursorInfo
+SetConsoleCursorPosition
+SetConsoleMode
+SetConsoleOutputCP ?stub
+SetConsoleScreenBufferSize
+SetConsoleTextAttribute
+SetConsoleTitleA
+SetConsoleWindowInfo
+SetCurrentDirectoryA
+SetDefaultCommConfigA
+SetEndOfFile
+SetEnvironmentVariableA
+SetErrorMode
+SetEvent
+SetFileApisToANSI
+SetFileApisToOEM
+SetFileAttributesA
+SetFilePointer
+SetFileTime
+SetHandleCount
+SetLastError
+SetLocalTime
+SetLocaleInfoA
+SetMailslotInfo
+SetPriorityClass
+SetProcessShutdownParameters
+SetProcessWorkingSetSize ?stub
+SetStdHandle
+SetSystemPowerState
+SetSystemTime
+SetThreadAffinityMask ?stub
+SetThreadContext
+SetThreadLocale ?stub
+SetThreadPriority
+SetTimeZoneInformation
+SetUnhandledExceptionFilter
+SetVolumeLabelA
+SetupComm
+SizeofResource
+Sleep
+SleepEx
+SuspendThread
+SystemTimeToFileTime
+Thread32First
+Thread32Next
+TerminateProcess
+TerminateThread
+TlsAlloc                    # Win95: only 64 TLS indexes per process
+TlsFree
+TlsGetValue
+TlsSetValue
+Toolhelp32ReadProcessMemory
+TransmitCommChar
+UnhandledExceptionFilter
+UnlockFile
+UnmapViewOfFile
+VirtualAlloc
+VirtualFree
+VirtualLock ?stub
+VirtualProtect
+VirtualProtectEx
+VirtualQuery
+VirtualQueryEx
+VirtualUnlock ?stub
+WaitCommEvent
+WaitForDebugEvent
+WaitForMultipleObjects
+WaitForMultipleObjectsEx
+WaitForSingleObject
+WaitForSingleObjectEx
+WaitNamedPipeA
+WideCharToMultiByte
+WinExec
+WriteConsoleA
+WriteConsoleInputA
+WriteConsoleOutputA
+WriteConsoleOutputAttribute
+WriteConsoleOutputCharacterA
+WriteFile
+WritePrivateProfileSectionA
+WritePrivateProfileStringA
+WritePrivateProfileStructA
+WriteProcessMemory
+WriteProfileSectionA
+WriteProfileStringA
+_hread
+_hwrite
+_lclose
+_lcreat
+_llseek
+_lopen
+_lread
+_lwrite
+lstrcat
+lstrcatA
+lstrcmp
+lstrcmpA
+lstrcmpi
+lstrcmpiA
+lstrcpy
+lstrcpyA
+lstrcpyn
+lstrcpynA
+lstrlen
+lstrlenA
+# exported but not implemented on Win95 (Chappell lists them for 3.51; MSDN: NT only behaviour)
+BackupRead ?stub
+BackupSeek ?stub
+BackupWrite ?stub
+CreateRemoteThread ?stub
+CreateTapePartition ?stub
+DefineDosDeviceA ?stub
+EraseTape ?stub
+GetCompressedFileSizeA ?stub
+GetHandleInformation ?stub
+GetQueuedCompletionStatus ?stub
+GetTapeParameters ?stub
+GetTapePosition ?stub
+GetTapeStatus ?stub
+LockFileEx ?stub
+MoveFileExA ?stub
+PrepareTape ?stub
+QueryDosDeviceA ?stub
+ReadFileEx ?stub
+SetHandleInformation ?stub
+SetTapeParameters ?stub
+SetTapePosition ?stub
+SystemTimeToTzSpecificLocalTime ?stub
+UnlockFileEx ?stub
+WriteFileEx ?stub
+WriteTapemark ?stub
+# known later additions (deny)
+!GetTickCount64                    Vista+
+!InitializeCriticalSectionAndSpinCount  NT4 SP3 / Win98+; never on Win95
+!SetCriticalSectionSpinCount       NT4 SP3+
+!TryEnterCriticalSection           NT-only in 4.0 (Win98: stub)
+!IsDebuggerPresent                 NT4 / Win98+ (NT-only in 4.0)
+!IsProcessorFeaturePresent         NT4+ / not on Win95
+!SwitchToThread                    NT4+ only
+!InterlockedCompareExchange        NT4 / Win98+ (on P5 use lock cmpxchg8b/cmpxchg inline)
+!InterlockedExchangeAdd            NT4 / Win98+
+!GetFileAttributesExA              NT4 / Win98+
+!FindFirstFileExA                  NT4 / Win98+
+!CopyFileExA                       NT4 / Win98+
+!CreateWaitableTimerA              NT4 / Win98+
+!OpenWaitableTimerA                NT4 / Win98+
+!SetWaitableTimer                  NT4 / Win98+
+!CancelWaitableTimer               NT4 / Win98+
+!CancelIo                          NT4 / Win98+
+!SignalObjectAndWait               NT4+ only
+!VirtualAllocEx                    NT4+ only
+!VirtualFreeEx                     NT4+ only
+!ConvertThreadToFiber              NT-only in 4.0 (Win98+)
+!CreateFiber                       NT-only in 4.0 (Win98+)
+!SwitchToFiber                     NT-only in 4.0 (Win98+)
+!DeleteFiber                       NT-only in 4.0 (Win98+)
+!GetLongPathNameA                  Win98 / 2000+
+!GlobalMemoryStatusEx              2000+
+!GetFileSizeEx                     2000+
+!SetFilePointerEx                  2000+
+!VerifyVersionInfoA                NT4 SP4 / 2000+
+!GetModuleHandleExA                XP+
+!GetNativeSystemInfo               XP+
+!AddVectoredExceptionHandler       XP+
+!QueueUserWorkItem                 2000+
+!FlsAlloc                          Vista+ (2003)
+!InitializeSRWLock                 Vista+
+!AcquireSRWLockExclusive           Vista+
+!InitializeConditionVariable       Vista+
+!GetSystemTimePreciseAsFileTime    Win8+
+!CreateFileW                       Unicode: stub on Win95
+!GetModuleHandleW                  Unicode: stub on Win95
+!LoadLibraryW                      Unicode: stub on Win95
+!GetCommandLineW                   Unicode: stub on Win95
+!GetModuleFileNameW                Unicode: stub on Win95
+
+[user32.dll]
+ActivateKeyboardLayout
+AdjustWindowRect
+AdjustWindowRectEx
+AppendMenuA
+BeginPaint
+BringWindowToTop
+CallNextHookEx
+CallWindowProcA
+ChangeDisplaySettingsA
+CharLowerA
+CharNextA
+CharPrevA
+CharToOemA
+CharUpperA
+CheckDlgButton
+CheckMenuItem
+ChildWindowFromPoint
+ClientToScreen
+ClipCursor
+CloseClipboard
+CloseWindow
+CopyImage
+CopyRect
+CreateCaret
+CreateCursor
+CreateDialogParamA
+CreateIconIndirect
+CreateMenu
+CreatePopupMenu
+CreateWindowExA
+DefWindowProcA
+DestroyCaret
+DestroyCursor
+DestroyIcon
+DestroyMenu
+DestroyWindow
+DialogBoxParamA
+DispatchMessageA
+DrawEdge
+DrawFocusRect
+DrawFrameControl
+DrawIcon
+DrawIconEx
+DrawMenuBar
+DrawTextA
+DrawTextExA
+EmptyClipboard
+EnableMenuItem
+EnableWindow
+EndDialog
+EndPaint
+EnumChildWindows
+EnumDisplaySettingsA
+EnumThreadWindows
+EnumWindows
+EqualRect
+ExitWindowsEx
+FillRect
+FindWindowA
+FindWindowExA
+FrameRect
+GetActiveWindow
+GetAsyncKeyState
+GetCapture
+GetCaretBlinkTime
+GetClassInfoA
+GetClassInfoExA
+GetClassLongA
+GetClassNameA
+GetClientRect
+GetClipCursor
+GetClipboardData
+GetCursor
+GetCursorPos
+GetDC
+GetDCEx
+GetDesktopWindow
+GetDlgCtrlID
+GetDlgItem
+GetDlgItemInt
+GetDlgItemTextA
+GetDoubleClickTime
+GetFocus
+GetForegroundWindow
+GetIconInfo
+GetInputState
+GetKeyNameTextA
+GetKeyState
+GetKeyboardLayout
+GetKeyboardState
+GetKeyboardType
+GetMenu
+GetMessageA
+GetMessagePos
+GetMessageTime
+GetParent
+GetPropA
+GetQueueStatus
+GetScrollInfo
+GetScrollPos
+GetSubMenu
+GetSysColor
+GetSysColorBrush
+GetSystemMenu
+GetSystemMetrics
+GetUpdateRect
+GetWindow
+GetWindowDC
+GetWindowLongA
+GetWindowPlacement
+GetWindowRect
+GetWindowRgn
+GetWindowTextA
+GetWindowTextLengthA
+GetWindowThreadProcessId
+HideCaret
+InSendMessage
+InflateRect
+IntersectRect
+InvalidateRect
+InvalidateRgn
+InvertRect
+IsCharAlphaA
+IsCharAlphaNumericA
+IsClipboardFormatAvailable
+IsDialogMessageA
+IsDlgButtonChecked
+IsIconic
+IsRectEmpty
+IsWindow
+IsWindowEnabled
+IsWindowVisible
+IsZoomed
+KillTimer
+LoadAcceleratorsA
+LoadBitmapA
+LoadCursorA
+LoadIconA
+LoadImageA
+LoadMenuA
+LoadStringA
+LockWindowUpdate
+MapVirtualKeyA
+MapWindowPoints
+MessageBeep
+MessageBoxA
+MessageBoxExA
+MessageBoxIndirectA
+MoveWindow
+MsgWaitForMultipleObjects
+OemToCharA
+OffsetRect
+OpenClipboard
+PeekMessageA
+PostMessageA
+PostQuitMessage
+PostThreadMessageA
+PtInRect
+RedrawWindow
+RegisterClassA
+RegisterClassExA
+RegisterWindowMessageA
+ReleaseCapture
+ReleaseDC
+RemovePropA
+ReplyMessage
+ScreenToClient
+ScrollWindow
+ScrollWindowEx
+SendDlgItemMessageA
+SendMessageA
+SendMessageTimeoutA
+SendNotifyMessageA
+SetActiveWindow
+SetCapture
+SetCaretPos
+SetClassLongA
+SetClipboardData
+SetCursor
+SetCursorPos
+SetDlgItemInt
+SetDlgItemTextA
+SetFocus
+SetForegroundWindow
+SetMenu
+SetParent
+SetPropA
+SetRect
+SetRectEmpty
+SetScrollInfo
+SetScrollPos
+SetScrollRange
+SetSysColors
+SetTimer
+SetWindowLongA
+SetWindowPlacement
+SetWindowPos
+SetWindowRgn
+SetWindowTextA
+SetWindowsHookExA
+ShowCaret
+ShowCursor
+ShowOwnedPopups
+ShowScrollBar
+ShowWindow
+SystemParametersInfoA
+ToAscii
+TrackPopupMenu
+TranslateAcceleratorA
+TranslateMessage
+UnhookWindowsHookEx
+UnionRect
+UnregisterClassA
+UpdateWindow
+ValidateRect
+VkKeyScanA
+WaitMessage
+WindowFromPoint
+keybd_event
+mouse_event
+wsprintfA
+wvsprintfA
+!TrackMouseEvent                   Win98 / NT4+ (Win95: use comctl32 _TrackMouseEvent)
+!GetMonitorInfoA                   Win98 / 2000+
+!MonitorFromWindow                 Win98 / 2000+
+!MonitorFromPoint                  Win98 / 2000+
+!EnumDisplayMonitors               Win98 / 2000+
+!EnumDisplaySettingsExA            Win98 / 2000+
+!ChangeDisplaySettingsExA          Win98 / 2000+
+!AnimateWindow                     Win98 / 2000+
+!SendInput                         Win98 / NT4 SP3+
+!BlockInput                        Win98 / 2000+
+!FlashWindowEx                     Win98 / 2000+
+!GetAncestor                       Win98 / NT4 SP4+
+!GetWindowInfo                     Win98 SP1 / NT4 SP3+
+!GetGUIThreadInfo                  Win98 / NT4 SP3+
+!RealGetWindowClassA               Win98 / NT4 SP3+
+!GetComboBoxInfo                   Win98 / 2000+
+!GetTitleBarInfo                   Win98 / NT4 SP6+
+!GetLastInputInfo                  2000+
+!AllowSetForegroundWindow          ME / 2000+
+!LockSetForegroundWindow           ME / 2000+
+!SetLayeredWindowAttributes        2000+
+!UpdateLayeredWindow               2000+
+!MsgWaitForMultipleObjectsEx       Win98 / NT4+
+!RegisterRawInputDevices           XP+
+!GetRawInputData                   XP+
+!SetProcessDPIAware                Vista+
+!CreateWindowExW                   Unicode: stub on Win95
+!RegisterClassW                    Unicode: stub on Win95
+!DefWindowProcW                    Unicode: stub on Win95
+
+[gdi32.dll]
+AbortDoc
+AddFontResourceA
+AnimatePalette
+Arc
+BitBlt
+Chord
+CombineRgn
+CreateBitmap
+CreateBitmapIndirect
+CreateBrushIndirect
+CreateCompatibleBitmap
+CreateCompatibleDC
+CreateDCA
+CreateDIBPatternBrushPt
+CreateDIBSection
+CreateDIBitmap
+CreateEllipticRgn
+CreateFontA
+CreateFontIndirectA
+CreateHatchBrush
+CreateICA
+CreatePalette
+CreatePatternBrush
+CreatePen
+CreatePenIndirect
+CreatePolygonRgn
+CreateRectRgn
+CreateRectRgnIndirect
+CreateRoundRectRgn
+CreateSolidBrush
+DeleteDC
+DeleteObject
+DescribePixelFormat ?verify      # OpenGL pixel-format calls: OSR2 gdi32 + opengl32 add-on only
+ChoosePixelFormat ?verify
+SetPixelFormat ?verify
+GetPixelFormat ?verify
+SwapBuffers ?verify
+Ellipse
+EndDoc
+EndPage
+EnumFontFamiliesA
+EnumFontFamiliesExA
+EqualRgn
+ExcludeClipRect
+ExtCreateRegion
+ExtFloodFill
+ExtTextOutA
+FillRgn
+FrameRgn
+GdiFlush
+GdiSetBatchLimit
+GetBkColor
+GetBkMode
+GetBitmapBits
+GetCharABCWidthsA
+GetCharWidthA
+GetCharWidth32A
+GetClipBox
+GetClipRgn
+GetCurrentObject
+GetCurrentPositionEx
+GetDIBColorTable
+GetDIBits
+GetDeviceCaps
+GetNearestColor
+GetNearestPaletteIndex
+GetObjectA
+GetObjectType
+GetPaletteEntries
+GetPixel
+GetROP2
+GetRegionData
+GetRgnBox
+GetStockObject
+GetStretchBltMode
+GetSystemPaletteEntries
+GetSystemPaletteUse
+GetTextAlign
+GetTextColor
+GetTextExtentPoint32A
+GetTextExtentPointA
+GetTextFaceA
+GetTextMetricsA
+GetViewportOrgEx
+GetWindowOrgEx
+IntersectClipRect
+InvertRgn
+LineTo
+MoveToEx
+OffsetClipRgn
+OffsetRgn
+PaintRgn
+PatBlt
+Pie
+PlgBlt ?stub
+PolyPolygon
+Polygon
+Polyline
+PtInRegion
+RealizePalette
+RectInRegion
+Rectangle
+RemoveFontResourceA
+ResizePalette
+RestoreDC
+RoundRect
+SaveDC
+SelectClipRgn
+SelectObject
+SelectPalette
+SetBitmapBits
+SetBkColor
+SetBkMode
+SetDIBColorTable
+SetDIBits
+SetDIBitsToDevice
+SetMapMode
+SetPaletteEntries
+SetPixel
+SetPixelV
+SetROP2
+SetRectRgn
+SetStretchBltMode
+SetSystemPaletteUse
+SetTextAlign
+SetTextColor
+SetViewportOrgEx
+SetWindowOrgEx
+StartDocA
+StartPage
+StretchBlt
+StretchDIBits
+TextOutA
+UnrealizeObject
+!AlphaBlend                        msimg32.dll, Win98 / 2000+
+!GradientFill                      msimg32.dll, Win98 / 2000+
+!TransparentBlt                    msimg32.dll, Win98 / 2000+
+!GetDCBrushColor                   2000+
+!SetDCBrushColor                   2000+
+!GetDCPenColor                     2000+
+!SetDCPenColor                     2000+
+!SetLayout                         Win98 / 2000+
+!MaskBlt                           NT only (stub on 9x)
+!TextOutW                          avoid Unicode on 95 (works, but keep the build ANSI-only)
+
+[ddraw.dll]
+# Verified against OSR2's own DDRAW.DLL (DirectX 2a, 4.03.00.1096) and DX5's (4.05.00.0155).
+# ASCENT95.EXE does not import ddraw.dll: /d3dprobe and gfx_d3d.rs load it with LoadLibraryA +
+# GetProcAddress so the EXE still starts without DirectX. Everything else (IDirectDraw2,
+# IDirect3D2 = DirectX 5+, IDirect3DDevice2, ...) is reached through COM QueryInterface.
+DirectDrawCreate                   # DirectX 1+ (in OSR2 DX2a)
+DirectDrawEnumerateA               # DirectX 1+ (in OSR2 DX2a)
+DirectDrawCreateClipper            # in OSR2 DX2a
+!DirectDrawCreateEx                DirectX 7+
+!DirectDrawEnumerateExA            DirectX 5/6+ (multi-monitor)
+
+[winmm.dll]
+joyGetDevCapsA
+joyGetNumDevs
+joyGetPos
+joyGetPosEx
+mciSendCommandA
+mciSendStringA
+midiOutClose
+midiOutGetDevCapsA
+midiOutGetNumDevs
+midiOutLongMsg
+midiOutOpen
+midiOutPrepareHeader
+midiOutReset
+midiOutShortMsg
+midiOutUnprepareHeader
+midiStreamClose
+midiStreamOpen
+midiStreamOut
+midiStreamProperty
+midiStreamRestart
+midiStreamStop
+PlaySoundA
+sndPlaySoundA
+timeBeginPeriod
+timeEndPeriod
+timeGetDevCaps
+timeGetTime
+timeKillEvent
+timeSetEvent
+waveOutClose
+waveOutGetDevCapsA
+waveOutGetNumDevs
+waveOutGetPosition
+waveOutOpen
+waveOutPause
+waveOutPrepareHeader
+waveOutReset
+waveOutRestart
+waveOutSetVolume
+waveOutUnprepareHeader
+waveOutWrite
+
+[advapi32.dll]
+RegCloseKey
+RegCreateKeyExA
+RegDeleteKeyA
+RegDeleteValueA
+RegEnumKeyExA
+RegEnumValueA
+RegOpenKeyExA
+RegQueryValueExA
+RegSetValueExA
+GetUserNameA
+!RegGetValueA                      Vista / XP x64+
+!CryptGenRandom                    needs the IE3/OSR2 crypto add-on on 95; not guaranteed

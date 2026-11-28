@@ -1,0 +1,11 @@
+[package]
+name = "nv1-model"
+version = "0.1.0"
+edition.workspace = true
+license = "MIT"
+description = "Emulation core for the nVidia NV1 / SGS-Thomson STG-2000: BAR0 registers, PFIFO, PGRAPH and the forward texture mapper. no_std + alloc; used by host tests and by the 86Box device shim (crates/nv1-capi)."
+
+[features]
+default = []
+
+[dependencies]

@@ -1,0 +1,13 @@
+[package]
+name = "ascent-render"
+version = "0.1.0"
+edition.workspace = true
+license-file.workspace = true
+description = "Descent level renderer core: portal visibility, clipping and projection into textured triangle/quad lists. no_std + alloc."
+
+[features]
+default = []
+std = []
+
+[dependencies]
+ascent-formats = { path = "../ascent-formats" }

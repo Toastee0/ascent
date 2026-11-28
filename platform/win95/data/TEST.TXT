@@ -1,0 +1,2 @@
+Ascent Win95 spike test file.
+Second line: CreateFileA + ReadFile work.

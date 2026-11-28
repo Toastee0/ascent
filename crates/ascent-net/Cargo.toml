@@ -1,0 +1,14 @@
+[package]
+name = "ascent-net"
+version = "0.1.0"
+edition.workspace = true
+license-file.workspace = true
+description = "Ascent netplay protocol (docs/MULTIPLAYER.md): UDP packet format, per-packet acks, RTT, reliable in-order events, and the /nettest session. no_std + alloc; the platform supplies the socket and the clock."
+
+[features]
+default = []
+std = []
+
+[dev-dependencies]
+# The test peer (examples/mpeer.rs) speaks the engine's ShipState and NetEvent.
+ascent-engine = { path = "../ascent-engine" }

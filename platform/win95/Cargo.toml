@@ -1,0 +1,37 @@
+# Standalone workspace (NOT a member of the repo-root workspace) so it can use
+# its own toolchain, custom target JSON and build-std settings.
+[workspace]
+
+[package]
+name = "ascent-win95"
+version = "0.1.0"
+edition = "2021"
+license-file = "../../LICENSE.md"
+publish = false
+build = "build.rs"
+
+[[bin]]
+name = "ascent95"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+# Shared no_std + alloc game crates, compiled for this target.
+ascent-formats = { path = "../../crates/ascent-formats", default-features = false }
+ascent-render = { path = "../../crates/ascent-render", default-features = false }
+ascent-audio = { path = "../../crates/ascent-audio", default-features = false }
+ascent-engine = { path = "../../crates/ascent-engine", default-features = false }
+ascent-net = { path = "../../crates/ascent-net", default-features = false }
+ascent-netgame = { path = "../../crates/ascent-netgame", default-features = false }
+
+[profile.dev]
+panic = "abort"
+opt-level = 1
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+lto = "fat"
+codegen-units = 1
+debug = false   # no DWARF sections in the PE (long section names); use target/ascent95.map

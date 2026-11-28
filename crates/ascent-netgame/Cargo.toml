@@ -1,0 +1,14 @@
+[package]
+name = "ascent-netgame"
+version = "0.1.0"
+edition.workspace = true
+license-file.workspace = true
+description = "The game's side of a network match, shared by the Win95 and DOS builds (docs/MULTIPLAYER.md): the seat at the Ascent Proxy, a Netplay link per pilot into the engine, chat, the HUD's kill list, and the menus' non-drawing logic. no_std + alloc; the platform supplies the UDP socket, the clock and the log."
+
+[features]
+default = []
+std = []
+
+[dependencies]
+ascent-engine = { path = "../ascent-engine", default-features = false }
+ascent-net = { path = "../ascent-net", default-features = false }

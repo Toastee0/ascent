@@ -1,0 +1,13 @@
+[package]
+name = "ascent-audio"
+version = "0.1.0"
+edition.workspace = true
+license-file.workspace = true
+description = "Descent 1 audio core: PIG sound bank (incl. shareware ADPCM), software mixer with 3D pan/volume, HMP music parser and sequencer. no_std + alloc."
+
+[features]
+default = []
+std = []
+
+[dependencies]
+ascent-formats = { path = "../ascent-formats" }
