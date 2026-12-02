@@ -4,6 +4,11 @@
 [86Box](https://github.com/86Box/86Box). It is how every Ascent build is tested before it goes
 to a real card.
 
+The same thing as a ready-made tree is the public fork
+[Toastee0/86Box-ascent](https://github.com/Toastee0/86Box-ascent), branch `ascent-nv1`. Clone
+that and skip to "Building it" step 4 if you just want to use it; the patch is here so the
+change can be read, and applied to a tree of your own.
+
 It is not part of upstream 86Box and has not been submitted there. See "Why this is a patch"
 below.
 
@@ -61,10 +66,14 @@ git checkout 98ba78300 -- src/video/nv/nv1 \
 git apply /path/to/ascent/emu/86box-nv1/ascent-nv1.patch
 ```
 
+Or, in place of steps 1 to 3:
+`git clone -b ascent-nv1 https://github.com/Toastee0/86Box-ascent 86Box`.
+
 Then, from the Ascent checkout, `pwsh -File emu\build-86box-nv1.ps1` builds the Rust core and
 86Box with `-D NV1=ON`, if the tree from the steps above is at `emu\86Box`. By hand:
 
 ```sh
+# 4. the Rust core, then 86Box
 cargo build --release -p nv1-capi --target x86_64-pc-windows-gnu     # in the Ascent checkout
 cmake -S . -B build/nv1 --preset regular -D NV1=ON -D NV1_CORE_DIR=C:/path/to/ascent
 cmake --build build/nv1

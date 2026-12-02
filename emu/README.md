@@ -4,7 +4,7 @@ Gitignored (`/emu/` in the repo `.gitignore`); `emu/86Box` is its own git repo.
 
 | Path | What |
 |---|---|
-| `86Box/` | clone of `86Box/86Box` master @ `3bcf537f7`, branch **`ascent-nv1`** (remotes `pcbox-nv`, `starfrost` for the NVIDIA code) |
+| `86Box/` | clone of `86Box/86Box` master @ `3bcf537f7`, branch **`ascent-nv1`**, public as github.com/Toastee0/86Box-ascent (remote `ascent`; other remotes `pcbox-nv`, `starfrost` for the NVIDIA code) |
 | `build-86box.sh` / `build-86box.ps1` | MSYS2 UCRT64 build (pacman deps + CMake preset `regular` + static Qt5 + `AUTOMATION=ON`) → `bin/86Box.exe` |
 | `roms/` | clone of `86Box/roms` @ `76f3459`, passed with `--rompath` |
 | `make-dos-disk.sh` | builds the FreeDOS 1.4 HDD image `vm/p166/disk.img` unattended |
@@ -20,7 +20,7 @@ Gitignored (`/emu/` in the repo `.gitignore`); `emu/86Box` is its own git repo.
 | `run-in-win95.ps1` | Win95 dev loop |
 | `nv1-vm.ps1`, `nv1-w95-run.ps1` | NV1 Win95 VM (`vm/nv1/w95dx5`): start/drive one instance; run a program from a checkpoint and collect its files |
 | `nv1/NV1STUB.INF` | do-nothing driver for the NV1's PCI function 1 (`VEN_104A&DEV_0009`); see below |
-| `86box-nv1/` | `ascent-nv1.patch`: the fork's changes on top of upstream 86Box + starfrost's skeleton, and how to rebuild the fork from it. Regenerate with `git -C emu/86Box diff 961b5703d HEAD` after changing the fork |
+| `86box-nv1/` | `ascent-nv1.patch`: the fork's changes on top of upstream 86Box + starfrost's skeleton, and how to rebuild the fork from it. Regenerate with `git -C emu/86Box diff 02ed3f229 HEAD` after changing the fork |
 | `NV1-INTEGRATION.md` | where and how the NV1 device plugs in, including Win95 driver requirements |
 | `_dl/` | downloads (FreeDOS LiteUSB zip, sha256-checked) |
 
