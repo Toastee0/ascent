@@ -1,0 +1,970 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index e02d25570..106f405da 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -204,6 +204,9 @@ cmake_dependent_option(SOFTMODEM      "AC'97 Softmodem"
+ # Defaults to DEV_BRANCH like the options above, but can also be enabled on its own
+ option(RAGE128_MAXX "ATI Rage Fury MAXX" ${DEV_BRANCH})
+ option(POWERVR_PCX_DEV "PowerVR PCX: developer/test settings in the device" ${DEV_BRANCH})
++# Ascent: NV1 (STG-2000 / Diamond Edge 3D) device. Sources live in src/video/nv/nv1/; see
++# Descent_NV1/emu/NV1-INTEGRATION.md. OFF until the device exists.
++option(NV1 "NVIDIA NV1 / SGS-Thomson STG-2000 (Ascent)" OFF)
+ 
+ # Ditto but for Qt
+ if(QT)
+diff --git a/src/include/86box/video.h b/src/include/86box/video.h
+index 26f7d3fb9..57bf10835 100644
+--- a/src/include/86box/video.h
++++ b/src/include/86box/video.h
+@@ -609,6 +609,11 @@ extern const device_t s3_virge_gx2_agp_device;
+ extern const device_t s3_trio3d2x_pci_device;
+ extern const device_t s3_trio3d2x_agp_device;
+ 
++#ifdef USE_NV1
++/* NVIDIA NV1 / SGS-Thomson STG-2000 (Ascent; src/video/nv/nv1/) */
++extern const device_t nv1_device;
++#endif
++
+ /* Sigma Color 400 */
+ extern const device_t sigma_device;
+ 
+diff --git a/src/video/CMakeLists.txt b/src/video/CMakeLists.txt
+index a715d6d41..28a68e94a 100644
+--- a/src/video/CMakeLists.txt
++++ b/src/video/CMakeLists.txt
+@@ -195,6 +195,27 @@ endif()
+ 
+ # PowerVR PCX: chip, revision, interrupt-ack, render-time and debug settings
+ # for testing against hardware; ordinary builds use the measured m3D values.
++# Ascent NV1 plug-in point (NV1-INTEGRATION.md): C shim + device files, optional Rust core.
++if(NV1)
++    # starfrost's NV1 skeleton (VGA, PRM windows, PCI, EEPROM, STG-1764 RAMDAC) + Ascent's Rust core
++    # (Descent_NV1/crates/nv1-capi) for PMC/PFIFO/PTIMER/PGRAPH/PFB/PRAM/USER.
++    set(NV1_CORE_DIR "" CACHE PATH "Descent_NV1 checkout that provides crates/nv1-capi")
++    set(NV1_CORE_LIB "${NV1_CORE_DIR}/target/x86_64-pc-windows-gnu/release/libnv1_capi.a" CACHE FILEPATH
++        "Rust staticlib: cargo build --release -p nv1-capi --target x86_64-pc-windows-gnu")
++    if(NOT EXISTS "${NV1_CORE_LIB}")
++        message(FATAL_ERROR "NV1=ON needs NV1_CORE_LIB (${NV1_CORE_LIB}); build crates/nv1-capi first")
++    endif()
++    target_compile_definitions(vid PRIVATE USE_NV1)
++    target_include_directories(vid PRIVATE "${NV1_CORE_DIR}/crates/nv1-capi/include")
++    target_sources(vid PRIVATE
++        nv/nv1/nv1_core.c
++        nv/nv1/nv1_io.c
++        nv/nv1/nv1_config.c
++        nv/nv1/systems/nv1_prm.c
++        ramdac/vid_ramdac_stg1732.c)
++    target_link_libraries(86Box "${NV1_CORE_LIB}" ntdll userenv ws2_32 bcrypt)
++endif()
++
+ if(POWERVR_PCX_DEV)
+     target_compile_definitions(vid PRIVATE USE_POWERVR_PCX_DEV)
+ endif()
+diff --git a/src/video/nv/nv1/nv1.h b/src/video/nv/nv1/nv1.h
+index 640aa728b..816167d5f 100644
+--- a/src/video/nv/nv1/nv1.h
++++ b/src/video/nv/nv1/nv1.h
+@@ -35,6 +35,7 @@
+ #include <86box/vid_svga_render.h>
+ 
+ #include "nv1_regs.h"
++#include "nv1_core.h"   /* Ascent Rust core (Descent_NV1/crates/nv1-capi/include) */
+ #include "../../ramdac/vid_ramdac_stg1732.h"
+ 
+ //
+@@ -42,7 +43,9 @@
+ // Extra defines whcih aren't in "nv1_regs.h"
+ //
+ 
+-#define NV1_VBIOS_E3D_3X00                          "roms/video/nvidia/nv1/Diamond_Edge_3D_3400_BIOS_M27C256.BIN" 
++#define NV1_VBIOS_E3D_3X00                          "roms/video/nvidia/nv1/Diamond_Edge_3D_3400_BIOS_M27C256.BIN"
++/* Ascent: Diamond Edge 3D 2000 series (STG-2000, 2 MB DRAM), VGA BIOS 0.26b. PCIR says 104A:0008. */
++#define NV1_VBIOS_E3D_2000                          "roms/video/nvidia/nv1/VIDBIOS.BIN"
+ #define NV1_VBIOS_SIZE                              32768       // Size of Video BIOS
+ #define NV1_VBIOS_LOCATION                          0xC0000     // Location of Video BIOS
+ #define NV1_VRAM_SIZE_1MB                           0x100000
+@@ -55,8 +58,8 @@
+ 
+ #define NV1_MMIO_SIZE                               0x2000000   // 32M (incl. VRAM)
+ 
+-#define NV1_VGA_START                               0x03C0      // vga start
+-#define NV1_VGA_SIZE                                0x0020
++#define NV1_VGA_START                               0x03B0      // Ascent: 3B0-3DF (CRTC decodes at 3Bx too)
++#define NV1_VGA_SIZE                                0x0030
+ 
+ #define NV1_VGA_MMIO_START                          0x6D03C0    // registers which are sent to VGA
+ #define NV1_VGA_MMIO_END                            0x6D03DF    // registers which are sent to VGA
+@@ -171,7 +174,14 @@ typedef struct nv1_s
+     nv1_pbus_t pbus;                                            // Bus control
+     nv1_prm_t prm;
+     nv1_pfb_t pfb; 
+-    nv1_eeprom_t eeprom;                                
++    nv1_eeprom_t eeprom;
++
++    /* Ascent: everything except VGA/PRM/DAC/EEPROM/ROM/PCI lives in the Rust core. */
++    Nv1Core *core;
++    uint8_t  irq_state;
++    uint64_t last_ns;                                           /* emulated ns fed to PTIMER */
++    int      native;                                            /* scanning out the NV framebuffer */
++    uint32_t disp[5];                                           /* start, pitch, width, height, bpp */
+ } nv1_t;
+ 
+ 
+@@ -219,15 +229,29 @@ uint32_t nv1_mmio_read32(uint32_t addr, void* priv);
+ void nv1_mmio_write8(uint32_t addr, uint8_t val, void* priv);
+ void nv1_mmio_write16(uint32_t addr, uint16_t val, void* priv);
+ void nv1_mmio_write32(uint32_t addr, uint32_t val, void* priv);
++uint8_t  nv1_bar_read8(uint32_t a, void *p);
++uint16_t nv1_bar_read16(uint32_t a, void *p);
++uint32_t nv1_bar_read32(uint32_t a, void *p);
++void     nv1_bar_write8(uint32_t a, uint8_t v, void *p);
++void     nv1_bar_write16(uint32_t a, uint16_t v, void *p);
++void     nv1_bar_write32(uint32_t a, uint32_t v, void *p);
++void     nv1_trace_dump(void);
+ 
+ uint32_t nv1_mmio_dispatch_read(uint32_t addr);                         // ensures reads are sent to the right gpu subsystem
+ void nv1_mmio_dispatch_write(uint32_t addr, uint32_t val);              // ensures writes are sent to the right gpu subsystem
+ 
+ // subsystems
+-void nv1_prmc_init();
++void nv1_prmc_init(void);
++extern const device_t stg1764_ramdac_device;
+ uint32_t nv1_prmc_read(uint32_t addr);
+ void nv1_prmc_write(uint32_t addr, uint32_t val);
+ uint32_t nv1_pfb_read(uint32_t addr);
+ void nv1_pfb_write(uint32_t addr, uint32_t val);
+ uint32_t nv1_pmc_read(uint32_t addr);
+-void nv1_pmc_write(uint32_t addr, uint32_t val);
+\ No newline at end of file
++void nv1_pmc_write(uint32_t addr, uint32_t val);
++
++// Ascent glue
++void nv1_core_sync(void);                       /* dirty VRAM + IRQ after core activity */
++void nv1_core_tick(void);                       /* feed emulated time to PTIMER */
++void nv1_vblank_start(svga_t *svga);
++void nv1_line_callback(svga_t *svga);
+\ No newline at end of file
+diff --git a/src/video/nv/nv1/nv1_config.c b/src/video/nv/nv1/nv1_config.c
+index 000de62c1..684f1a7f9 100644
+--- a/src/video/nv/nv1/nv1_config.c
++++ b/src/video/nv/nv1/nv1_config.c
+@@ -40,7 +40,7 @@ const device_config_t nv1_config[] =
+         .name = "vram_size",
+         .description = "VRAM Size",
+         .type = CONFIG_SELECTION,
+-        .default_int = NV1_VRAM_SIZE_4MB,
++        .default_int = NV1_VRAM_SIZE_2MB, /* Ascent: Edge 3D 2000 */
+         .selection = 
+         {
+             // I thought this was never released, but it seems that at least one was released:
+diff --git a/src/video/nv/nv1/nv1_core.c b/src/video/nv/nv1/nv1_core.c
+index 598c52dd9..a191ea7ce 100644
+--- a/src/video/nv/nv1/nv1_core.c
++++ b/src/video/nv/nv1/nv1_core.c
+@@ -15,12 +15,16 @@
+  */
+ 
+ #include "nv1.h"
++#include <86box/dma.h>
+ 
+ /* These are a ****PLACEHOLDER**** and are copied from 3dfx VoodooBanshee/Voodoo3*/
+ static video_timings_t timing_nv1 = { .type = VIDEO_PCI, .write_b = 2, .write_w = 2, .write_l = 1, .read_b = 20, .read_w = 20, .read_l = 21 };
+ 
+ nv1_t *nv1;
+ 
++static void nv1_sysmem_read(void *ctx, uint32_t addr, uint8_t *buf, uint32_t len);
++static void nv1_sysmem_write(void *ctx, uint32_t addr, uint8_t *buf, uint32_t len);
++
+ //
+ // LOGGING stuff
+ //
+@@ -49,43 +53,37 @@ nv_log(const char *fmt, ...)
+ }
+ 
+ void
+-nv1_init_mappings()
++nv1_init_mappings(void)
+ {
+     io_sethandler(NV1_VGA_START, NV1_VGA_SIZE, nv1_svga_read_io, NULL, NULL, nv1_svga_write_io, NULL, NULL, nv1);
+ 
+     mem_mapping_add(&nv1->mapping_mmio, 0, 0,
+-                    nv1_mmio_read8,
+-                    nv1_mmio_read16,
+-                    nv1_mmio_read32,
+-                    nv1_mmio_write8,
+-                    nv1_mmio_write16,
+-                    nv1_mmio_write32,
++                    nv1_bar_read8,
++                    nv1_bar_read16,
++                    nv1_bar_read32,
++                    nv1_bar_write8,
++                    nv1_bar_write16,
++                    nv1_bar_write32,
+                     NULL, MEM_MAPPING_EXTERNAL, nv1);
+ 
+-    
+-    mem_mapping_add(&nv1->mapping_prm, 0, 0,
+-                    nv1_svga_read8,
+-                    nv1_svga_read16,
+-                    nv1_svga_read32,
+-                    nv1_svga_write8,
+-                    nv1_svga_write16,
+-                    nv1_svga_write32,
+-                    NULL, MEM_MAPPING_EXTERNAL, nv1);
+ 
+-    mem_mapping_add(&nv1->svga.mapping, 0, 0,
++    /* Ascent fix: svga_init() already put svga.mapping in 86Box's mapping list. Adding it again
++       (as the skeleton did) re-links it as the tail and drops every mapping registered after it,
++       including the BAR0 MMIO mapping. Swap its handlers instead; they route the A0000-BFFFF
++       window through the PRM real-mode window logic. The separate mapping_prm duplicate is not
++       registered. */
++    mem_mapping_set_handler(&nv1->svga.mapping,
+                     nv1_svga_read8,
+                     nv1_svga_read16,
+                     nv1_svga_read32,
+                     nv1_svga_write8,
+                     nv1_svga_write16,
+-                    nv1_svga_write32,
+-                    NULL, MEM_MAPPING_EXTERNAL, nv1);
+-
+-    mem_mapping_set_addr(&nv1->mapping_prm, NV1_VGA_RAM_START, 0x1FFFF);
++                    nv1_svga_write32);
++    mem_mapping_set_p(&nv1->svga.mapping, nv1);
+ }
+ 
+ // Update the mappings for the VGA
+-void nv1_update_mappings_vga()
++void nv1_update_mappings_vga(void)
+ {
+     bool io_enabled = nv1->pci_regs_vga[PCI_REG_COMMAND_L] & PCI_COMMAND_IO;
+     (io_enabled) ? nv_log("I/O enabled\n") : nv_log("I/O disabled\n");
+@@ -99,9 +97,13 @@ void nv1_update_mappings_vga()
+ }
+ 
+ // Update the mappings for the NV1
+-void nv1_update_mappings_nv()
++void nv1_update_mappings_nv(void)
+ {
+-    bool mem_enabled = nv1->pci_regs_nv[PCI_REG_COMMAND_L] & PCI_COMMAND_MEM;
++    /* Ascent: BAR0 stays decoded while either function has memory decode on. Win95 stops
++       function 1 (no driver unless NV1MM is installed) and clears its MEM bit, which would pull
++       BAR0 out from under NVRM (bound to function 0). UNVERIFIED: real decode gating. */
++    bool mem_enabled = (nv1->pci_regs_nv[PCI_REG_COMMAND_L] & PCI_COMMAND_MEM) ||
++                       (nv1->pci_regs_vga[PCI_REG_COMMAND_L] & PCI_COMMAND_MEM);
+     (mem_enabled) ? nv_log("MMIO enabled\n") : nv_log("MMIO disabled\n");
+ 
+     mem_mapping_disable(&nv1->mapping_mmio);
+@@ -121,8 +123,7 @@ nv1_update_mappings(int32_t func)
+ {
+     if (func == NV1_PCI_FUNCTION_VGA)
+         nv1_update_mappings_vga();
+-    else
+-        nv1_update_mappings_nv();
++    nv1_update_mappings_nv();
+ }
+ 
+ void *
+@@ -139,8 +140,8 @@ nv1_init(const device_t *dev)
+     nv1->vram_amount = device_get_config_int("vram_size");
+     nv_log("Video RAM is %d bytes\n", nv1->vram_amount);
+ 
+-    // doesn't matter as long as we can start with osmething
+-    const char *vbios_path = NV1_VBIOS_E3D_3X00;
++    // Ascent: prefer the Edge 3D 2000 VBIOS (STG-2000, 2 MB DRAM)
++    const char *vbios_path = rom_present(NV1_VBIOS_E3D_2000) ? NV1_VBIOS_E3D_2000 : NV1_VBIOS_E3D_3X00;
+ 
+     nv_log("[Phase 1] Loading Video BIOS at %s\n", vbios_path);
+ 
+@@ -188,6 +189,16 @@ nv1_init(const device_t *dev)
+     // initialise gpu subsystems
+     nv1_prmc_init();
+ 
++    // Ascent: the Rust core owns PMC/PFIFO/PTIMER/PGRAPH/PFB/PRAM/USER
++    nv1->core = nv1_core_new(nv1->vram_amount, 0);
++    nv1_core_set_sysmem(nv1->core, nv1, nv1_sysmem_read, nv1_sysmem_write);
++    /* We decode 3B0-3BF ourselves; stop svga_out(3C2) from (un)registering it per misc bit 0. */
++    nv1->svga.priv_parent   = nv1;
++    nv1->svga.vblank_start  = nv1_vblank_start;
++    nv1->svga.line_callback = nv1_line_callback;
++    nv_log("[Phase 6] Rust NV1 core %p, PMC_BOOT_0=%08x\n", (void *) nv1->core,
++           nv1_core_read32(nv1->core, 0, nv1->svga.vram, nv1->vram_amount));
++
+     nv_log("[Phase 5] Initialising GPU subsystems OK! ALL INIT OK!\n");
+ 
+     return nv1;
+@@ -204,10 +215,146 @@ nv1_draw_cursor(svga_t *svga, int32_t drawline)
+ {
+ }
+ 
++/* Ascent: native (non-VGA) scan-out.
++   UNVERIFIED (docs/nv1/emulator-notes.md): the chip scans out the NV framebuffer instead of VGA
++   once software sets both PRM IGNORE registers to 0x33333333, which is what NVIDIA's DOS resource
++   manager writes when it takes the chip out of VGA emulation (NVRM.LIB stateRMode_ +0x4F1), while
++   _rmEnableVga writes 0x332 / 0x3330333 to go back. Geometry comes from PFB_CONFIG_0 and
++   PFB_VER_DISP_WIDTH via the core; timing is synthesised for ~60 Hz. */
++static void
++nv1_render_native(svga_t *svga)
++{
++    uint32_t start = nv1->disp[0], pitch = nv1->disp[1], width = nv1->disp[2], bpp = nv1->disp[4];
++    int      line  = svga->displine;
++    uint32_t mask  = nv1->vram_amount - 1;
++
++    if ((line + svga->y_add) < 0 || svga->monitor->target_buffer == NULL ||
++        svga->monitor->target_buffer->line[line + svga->y_add] == NULL || (uint32_t) line >= nv1->disp[3])
++        return;
++
++    uint32_t *p    = &svga->monitor->target_buffer->line[line + svga->y_add][svga->x_add];
++    uint32_t  addr = start + (uint32_t) line * pitch;
++
++    if (svga->firstline_draw == 2000)
++        svga->firstline_draw = line;
++    svga->lastline_draw = line;
++
++    for (uint32_t x = 0; x < width; x++) {
++        switch (bpp) {
++            case 8:
++                p[x] = svga->pallook[svga->vram[(addr + x) & mask]];
++                break;
++            case 16: {
++                uint16_t v = *(uint16_t *) &svga->vram[(addr + x * 2) & mask];
++                p[x] = ((uint32_t) ((v >> 10) & 0x1f) << 19) | ((uint32_t) ((v >> 7) & 7) << 16) |
++                       ((uint32_t) ((v >> 5) & 0x1f) << 11) | ((uint32_t) ((v >> 2) & 7) << 8) |
++                       ((uint32_t) (v & 0x1f) << 3) | ((v >> 2) & 7);
++                break;
++            }
++            default:
++                p[x] = *(uint32_t *) &svga->vram[(addr + x * 4) & mask] & 0xffffff;
++                break;
++        }
++    }
++}
++
+ void
+ nv1_recalc_timings(svga_t *svga)
+ {
+-    //svga_recalctimings(svga);
++    nv1->native = (nv1->prm.ignore_0 == 0x33333333) && (nv1->prm.ignore_1 == 0x33333333);
++    if (getenv("NV1_FORCE_VGA"))
++        nv1->native = 0;
++    nv_log("recalc: native=%d misc=%02x hdisp=%d htotal=%d dispend=%d vtotal=%d vsync=%d clock=%f crtc17=%02x seq1=%02x gdc6=%02x bpp=%d\n",
++           nv1->native, svga->miscout, svga->hdisp, svga->htotal, svga->dispend, svga->vtotal, svga->vsyncstart,
++           svga->clock, svga->crtc[0x17], svga->seqregs[1], svga->gdcreg[6], svga->bpp);
++    if (!nv1->native)
++        return;
++
++    nv1_core_display(nv1->core, nv1->disp);
++    uint32_t w = nv1->disp[2], h = nv1->disp[3];
++    if (h == 0 || h > 1200)
++        h = 480;
++    nv1->disp[3] = h;
++
++    svga->hoverride       = 1;
++    svga->char_width      = 8;
++    svga->dots_per_clock  = 8;
++    svga->hdisp           = w;
++    svga->htotal          = (w / 8) + 20;
++    svga->hblankstart     = w / 8;
++    svga->hblank_end_val  = svga->htotal - 1;
++    svga->dispend         = h;
++    svga->vblankstart     = h;
++    svga->vsyncstart      = h + 10;
++    svga->vtotal          = h + 45;
++    svga->split           = 99999;
++    svga->rowcount        = 0;
++    svga->linedbl         = 0;
++    svga->interlace       = 0;
++    svga->bpp             = nv1->disp[4];
++    svga->render          = nv1_render_native;
++    double freq           = (double) (svga->htotal * 8) * (double) svga->vtotal * 60.0;
++    svga->clock           = (cpuclock * (float) (1ULL << 32)) / freq;
++}
++
++/* PDMA: bus-master access to guest memory, only while function 1 has bus mastering on. */
++static void
++nv1_sysmem_read(void *ctx, uint32_t addr, uint8_t *buf, uint32_t len)
++{
++    if ((nv1->pci_regs_nv[PCI_REG_COMMAND_L] | nv1->pci_regs_vga[PCI_REG_COMMAND_L]) & PCI_COMMAND_L_BM)
++        dma_bm_read(addr, buf, len, 4);
++    else
++        memset(buf, 0xff, len);
++}
++
++static void
++nv1_sysmem_write(void *ctx, uint32_t addr, uint8_t *buf, uint32_t len)
++{
++    if ((nv1->pci_regs_nv[PCI_REG_COMMAND_L] | nv1->pci_regs_vga[PCI_REG_COMMAND_L]) & PCI_COMMAND_L_BM)
++        dma_bm_write(addr, buf, len, 4);
++}
++
++/* ---- Ascent glue -------------------------------------------------------------------------- */
++
++void
++nv1_core_sync(void)
++{
++    uint32_t lo, hi;
++    while (nv1_core_take_dirty(nv1->core, &lo, &hi)) {
++        for (uint32_t a = lo & ~0xfffu; a < hi; a += 0x1000)
++            nv1->svga.changedvram[(a & (nv1->vram_amount - 1)) >> 12] = nv1->svga.monitor->mon_changeframecount;
++    }
++    if (nv1_core_irq(nv1->core))
++        pci_set_irq(nv1->pci_slot, PCI_INTA, &nv1->irq_state);
++    else
++        pci_clear_irq(nv1->pci_slot, PCI_INTA, &nv1->irq_state);
++}
++
++/* PTIMER counts emulated nanoseconds (deterministic under automation). */
++void
++nv1_core_tick(void)
++{
++    /* TIMER_USEC is CPU cycles per microsecond in 32.32 fixed point; tsc counts cycles. */
++    uint64_t ns = (uint64_t) (((double) tsc * 1000.0 * 4294967296.0) / (double) TIMER_USEC);
++    if (ns > nv1->last_ns)
++        nv1_core_advance_ns(nv1->core, ns - nv1->last_ns);
++    nv1->last_ns = ns;
++}
++
++void
++nv1_vblank_start(svga_t *svga)
++{
++    nv1_core_vblank(nv1->core, 1);
++    nv1_core_sync();
++}
++
++void
++nv1_line_callback(svga_t *svga)
++{
++    if (svga->vc == 1) {
++        nv1_core_vblank(nv1->core, 0);
++        nv1_core_sync();
++    }
+ }
+ 
+ void
+@@ -220,13 +367,22 @@ nv1_force_redraw(void *priv)
+ int32_t
+ nv1_available(void)
+ {
+-    return (rom_present(NV1_VBIOS_E3D_3X00));
++    return rom_present(NV1_VBIOS_E3D_2000) || rom_present(NV1_VBIOS_E3D_3X00);
+ }
+ 
+ void
+ nv1_close(void *priv)
+ {
++    {
++        uint64_t st[7];
++        nv1_core_stats(nv1->core, st);
++        nv_log("Core stats: user writes %llu, methods %llu, binds %llu, cache errors %llu, PGRAPH traps %llu, runouts %llu, password writes %llu\n",
++               (unsigned long long) st[0], (unsigned long long) st[1], (unsigned long long) st[2], (unsigned long long) st[3],
++               (unsigned long long) st[4], (unsigned long long) st[5], (unsigned long long) st[6]);
++    }
++    nv1_trace_dump();
+     log_close(nv1->log);
++    nv1_core_free(nv1->core);
+     svga_close(&nv1->svga);
+ }
+ 
+@@ -234,7 +390,7 @@ nv1_close(void *priv)
+ // PCI
+ // 8MB VRAM
+ const device_t nv1_device = {
+-    .name          = "NVIDIA NV1 [Diamond Edge 3D 3400] [Not Direct3D Compatible]",
++    .name          = "SGS-Thomson STG-2000 (NV1) [Diamond Edge 3D 2000] (Ascent)",
+     .internal_name = "nv1",
+     .flags         = DEVICE_PCI,
+     .local         = 0,
+diff --git a/src/video/nv/nv1/nv1_io.c b/src/video/nv/nv1/nv1_io.c
+index 81fc24764..f028393d7 100644
+--- a/src/video/nv/nv1/nv1_io.c
++++ b/src/video/nv/nv1/nv1_io.c
+@@ -1,3 +1,4 @@
++#include <string.h>
+ /*
+  * 86Box    A hypervisor and IBM PC system emulator that specializes in
+  *          running old operating systems and software designed for IBM
+@@ -39,10 +40,10 @@ uint8_t nv1_pci_read(int32_t func, int32_t addr, int32_t len, void* priv)
+     {
+         // PCI ID
+         case PCI_REG_VENDOR_ID_L:
+-            ret = (NV_CONFIG_PCI_NV_0_VENDOR_ID_NVIDIA) & 0xFF;    
++            ret = (NV_CONFIG_PCI_NV_0_VENDOR_ID_SGS) & 0xFF; /* Ascent: STG-2000 board */    
+             break;
+         case PCI_REG_VENDOR_ID_H:
+-            ret = (NV_CONFIG_PCI_NV_0_VENDOR_ID_NVIDIA >> 8) & 0xFF;    
++            ret = (NV_CONFIG_PCI_NV_0_VENDOR_ID_SGS >> 8) & 0xFF;    
+             break;
+         case PCI_REG_DEVICE_ID_L:
+             ret = (NV_CONFIG_PCI_NV_0_DEVICE_ID_CHIP_NV1 << 3) | func;
+@@ -158,7 +159,11 @@ void nv1_pci_write(int32_t func, int32_t addr, int32_t len, uint8_t val, void* p
+             // vga function has no bars
+             if (func == NV1_PCI_FUNCTION_NV1)
+             {            
+-                nv1->bar0_addr = ((val & 0b11111110) << 24);   
++                /* Ascent: Win95 releases function 1's resources (writes 0) when it has no driver
++                   for it (NV1MM not installed), but NVRM, bound to function 0, still needs BAR0.
++                   Keep decoding at the last assigned base. UNVERIFIED; real installs add NV1MM. */
++                if ((val & 0xFE) != 0)
++                    nv1->bar0_addr = ((uint32_t) (val & 0xFE) << 24);   
+                 update_mappings = true;
+             }
+             break;
+@@ -210,9 +215,16 @@ uint8_t nv1_svga_read_io(uint16_t addr, void* priv)
+ {
+     uint8_t ret = 0x00;
+                                            
+-    /* It is expected by NV1 that the VGA register set that is not selected is *unavailable*  */
+-    if (((addr & 0xFFF0) == 0x3D0 || (addr & 0xFFF0) == 0x3B0) && !(nv1->svga.miscout & 1))
+-        addr ^= 0x60;
++    /* Ascent: the Edge 3D VBIOS picks colour mode only if the CRTC answers at 3B4/3B5 while
++       misc output selects colour (POST code at C000:03E6), so the CRTC index/data and input
++       status 1 decode at both 3Bx and 3Dx regardless of misc bit 0. Other 3Bx ports float.
++       UNVERIFIED (docs/nv1/emulator-notes.md). */
++    if ((addr & 0xFFF0) == 0x3B0) {
++        if (addr == 0x3B4 || addr == 0x3B5 || addr == 0x3BA)
++            addr += 0x20;
++        else
++            return 0xFF;
++    }
+ 
+     switch (addr)
+     {
+@@ -236,9 +248,16 @@ uint8_t nv1_svga_read_io(uint16_t addr, void* priv)
+ 
+ void nv1_svga_write_io(uint16_t addr, uint8_t val, void* priv)
+ {
+-    /* It is expected by NV1 that the VGA register set that is not selected is *unavailable*  */
+-    if (((addr & 0xFFF0) == 0x3D0 || (addr & 0xFFF0) == 0x3B0) && !(nv1->svga.miscout & 1))
+-        addr ^= 0x60;
++    /* Ascent: the Edge 3D VBIOS picks colour mode only if the CRTC answers at 3B4/3B5 while
++       misc output selects colour (POST code at C000:03E6), so the CRTC index/data and input
++       status 1 decode at both 3Bx and 3Dx regardless of misc bit 0. Other 3Bx ports float.
++       UNVERIFIED (docs/nv1/emulator-notes.md). */
++    if ((addr & 0xFFF0) == 0x3B0) {
++        if (addr == 0x3B4 || addr == 0x3B5 || addr == 0x3BA)
++            addr += 0x20;
++        else
++            return;
++    }
+ 
+     uint8_t old = 0x00;
+ 
+@@ -299,103 +318,176 @@ void nv1_svga_write_io(uint16_t addr, uint8_t val, void* priv)
+ // *ALL* reads are 32-bit *EXCEPT* vga registers, so 8-bit has some special handling for these 
+ //
+ 
++/* ---- Ascent: BAR0 access trace (host CPU accesses only, not the VBIOS PRM window) ----------
++   Enabled when the environment variable NV1_TRACE is set; logs to the 86Box log. Consecutive
++   identical reads (polling) are collapsed into a repeat count. */
++static int      nv1_trace_on = -1;
++static uint32_t nv1_trace_last_addr = 0xffffffff, nv1_trace_last_val;
++
++/* Ring of the most recent BAR0 accesses. kind: R/W = 32-bit, r/w = 8-bit, h/H = 16-bit,
++   'x' = the previous read repeated `val` more times (polling collapsed). */
++#define NV1_TRACE_RING (1u << 23)
++typedef struct {
++    char     kind;
++    uint32_t addr;
++    uint32_t val;
++} nv1_trace_ent_t;
++static nv1_trace_ent_t *nv1_trace_ring;
++static uint64_t         nv1_trace_head;
++
++static void
++nv1_trace(char kind, uint32_t addr, uint32_t val)
++{
++    if (nv1_trace_on < 0) {
++        nv1_trace_on = getenv("NV1_TRACE") != NULL;
++        if (nv1_trace_on)
++            nv1_trace_ring = calloc(NV1_TRACE_RING, sizeof(nv1_trace_ent_t));
++        if (!nv1_trace_ring)
++            nv1_trace_on = 0;
++    }
++    if (!nv1_trace_on)
++        return;
++    addr &= (NV1_MMIO_SIZE - 1);
++    /* Skip high-volume noise: PTIMER time reads, VGA I/O mirror, PDFB pixel traffic. The DAC
++       (0x609000) is kept when NV1_TRACE_DAC is set: NVRM's display bring-up runs through it. */
++    static int keep_dac = -1;
++    if (keep_dac < 0)
++        keep_dac = getenv("NV1_TRACE_DAC") != NULL;
++    if ((addr & 0xFFFFF8) == 0x101400 || (addr & 0xFF0000) == 0x6D0000 || (!keep_dac && (addr & 0xFFF000) == 0x609000) ||
++        (addr & 0x1000000))
++        return;
++    /* USER data ports (method offsets >= 0x400: texels, pixels, points) */
++    if ((addr & 0x800000) && (addr & 0x1C00) >= 0x400) {
++        static uint32_t data_kept;
++        if ((addr & 0x7F0000) == 0 || data_kept++ >= 300000) /* only channels >= 1 (D3D HAL) */
++            return;
++    }
++    if (kind == 'R' && addr == nv1_trace_last_addr && val == nv1_trace_last_val && nv1_trace_head) {
++        nv1_trace_ent_t *prev = &nv1_trace_ring[(nv1_trace_head - 1) % NV1_TRACE_RING];
++        if (prev->kind == 'x') {
++            prev->val++;
++            return;
++        }
++        nv1_trace_ring[nv1_trace_head++ % NV1_TRACE_RING] = (nv1_trace_ent_t) { 'x', addr, 1 };
++        return;
++    }
++    nv1_trace_last_addr = (kind == 'R') ? addr : 0xffffffff;
++    nv1_trace_last_val  = val;
++    nv1_trace_ring[nv1_trace_head++ % NV1_TRACE_RING] = (nv1_trace_ent_t) { kind, addr, val };
++}
++
++/* Write the ring to the file named by NV1_TRACE (or the 86Box log if it isn't a path). */
++void
++nv1_trace_dump(void)
++{
++    if (!nv1_trace_ring)
++        return;
++    const char *path = getenv("NV1_TRACE");
++    FILE       *f    = (path && strlen(path) > 2) ? fopen(path, "w") : NULL;
++    uint64_t    n    = (nv1_trace_head < NV1_TRACE_RING) ? nv1_trace_head : NV1_TRACE_RING;
++    for (uint64_t i = nv1_trace_head - n; i < nv1_trace_head; i++) {
++        nv1_trace_ent_t *e = &nv1_trace_ring[i % NV1_TRACE_RING];
++        if (f) {
++            if (e->kind == 'x')
++                fprintf(f, "   (x%u)\n", e->val);
++            else
++                fprintf(f, "%c %07x %08x\n", e->kind, e->addr, e->val);
++        } else
++            nv_log("TR %c %07x %08x\n", e->kind, e->addr, e->val);
++    }
++    if (f)
++        fclose(f);
++    free(nv1_trace_ring);
++    nv1_trace_ring = NULL;
++    nv1_trace_on   = 0;
++}
++
++uint8_t  nv1_bar_read8(uint32_t a, void *p)  { uint8_t v = nv1_mmio_read8(a, p); nv1_trace('r', a, v); return v; }
++uint16_t nv1_bar_read16(uint32_t a, void *p) { uint16_t v = nv1_mmio_read16(a, p); nv1_trace('h', a, v); return v; }
++uint32_t nv1_bar_read32(uint32_t a, void *p) { uint32_t v = nv1_mmio_read32(a, p); nv1_trace('R', a, v); return v; }
++void nv1_bar_write8(uint32_t a, uint8_t v, void *p)   { nv1_trace('w', a, v); nv1_mmio_write8(a, v, p); }
++void nv1_bar_write16(uint32_t a, uint16_t v, void *p) { nv1_trace('H', a, v); nv1_mmio_write16(a, v, p); }
++void nv1_bar_write32(uint32_t a, uint32_t v, void *p) { nv1_trace('W', a, v); nv1_mmio_write32(a, v, p); }
++
+ uint8_t nv1_mmio_read8(uint32_t addr, void* priv)
+ {
+-    uint8_t ret = 0x00;
++    addr &= (NV1_MMIO_SIZE - 1);
+ 
+-    // see if unaligned reads are a problem
+     // VGA mirror at 6d03c0-6d03df (also gamepot)
+-
+     if (addr >= NV1_VGA_MMIO_START
+     && addr <= NV1_VGA_MMIO_END)
+-    {
+-        ret = nv1_svga_read_io(addr & 0xFFF, &nv1->svga);
+-        return ret; 
+-    }
++        return nv1_svga_read_io(addr & 0xFFF, &nv1->svga);
+ 
+-    ret = nv1_mmio_read32(addr, priv);
+-    return (uint8_t)(ret >> ((addr & 3) << 3) & 0xFF);
++    uint32_t ret = nv1_mmio_read32(addr & ~3, priv);
++    return (uint8_t)(ret >> ((addr & 3) << 3));
+ }
+ 
+ uint16_t nv1_mmio_read16(uint32_t addr, void* priv)
+ {
+-    uint16_t ret = 0x00;
+-
+-    ret = nv1_mmio_read32(addr, priv);
+-    return (uint16_t)(ret >> ((addr & 3) << 3) & 0xFFFF);
++    uint32_t ret = nv1_mmio_read32(addr & ~3, priv);
++    return (uint16_t)(ret >> ((addr & 2) << 3));
+ }
+ 
+ uint32_t nv1_mmio_read32(uint32_t addr, void* priv)
+ {
+-    uint32_t ret = 0x00;
+-    uint32_t* vram_32 = (uint32_t*)nv1->svga.vram;
+-
+     addr &= (NV1_MMIO_SIZE - 1); // must be power of 2
+ 
+-    // DFB at 1000000
++    // DFB at 1000000: the Rust core applies the memory-probe aliasing
+     if (addr & 0x1000000)
+-    {
+-        // temp debug code
+-        uint32_t vram_addr = addr & nv1->vram_amount - 1;
+-        ret = vram_32[vram_addr >> 2];
++        return nv1_core_read32(nv1->core, addr, nv1->svga.vram, nv1->vram_amount);
+ 
+-        nv_log("DFB read %08x from %08x (raw addr - %08x)\n", ret, vram_addr, addr);
+-    }
+-    else
+-        ret = nv1_mmio_dispatch_read(addr);
+-
+-    return ret; 
++    return nv1_mmio_dispatch_read(addr);
+ }
+ 
++/* Ascent: sub-dword writes are read-modify-write. NVTR says 8/16-bit writes to USER space close the
++   channel (ILLEGAL_ACCESS); the model just merges them. */
+ void nv1_mmio_write8(uint32_t addr, uint8_t val, void* priv)
+ {
+-    // VGA mirror at 6d03c0-6d03df (also gamepot)
++    addr &= (NV1_MMIO_SIZE - 1);
+ 
++    // VGA mirror at 6d03c0-6d03df (also gamepot)
+     if (addr >= NV1_VGA_MMIO_START
+     && addr <= NV1_VGA_MMIO_END)
+     {
+         nv1_svga_write_io(addr & 0xFFF, val, &nv1->svga);
+-        return; 
++        return;
+     }
+ 
+-    // overwrite first 8 bits of a 32 bit value
+-    uint32_t new_val = nv1_mmio_read32(addr, nv1);
+-
+-    new_val &= (~0xFF << (addr & 3) << 3);
+-    new_val |= (val << ((addr & 3) << 3));
+-
+-    nv1_mmio_write32(addr, new_val, nv1);
++    uint32_t shift   = (addr & 3) << 3;
++    uint32_t new_val = nv1_mmio_read32(addr & ~3, nv1);
++    new_val = (new_val & ~(0xFFu << shift)) | ((uint32_t) val << shift);
++    nv1_mmio_write32(addr & ~3, new_val, nv1);
+ }
+ 
+-// 16-bit MMIO write
+ void nv1_mmio_write16(uint32_t addr, uint16_t val, void* priv)
+ {
+-    // overwrite first 16 bits of a 32 bit value
+-    uint32_t new_val = nv1_mmio_read32(addr, nv1);
+-
+-    new_val &= (~0xFFFF << (addr & 3) << 3);
+-    new_val |= (val << ((addr & 3) << 3));
+-
+-    nv1_mmio_write32(addr, new_val, nv1);
++    uint32_t shift   = (addr & 2) << 3;
++    uint32_t new_val = nv1_mmio_read32(addr & ~3, nv1);
++    new_val = (new_val & ~(0xFFFFu << shift)) | ((uint32_t) val << shift);
++    nv1_mmio_write32(addr & ~3, new_val, nv1);
+ }
+ 
+-// 32-bit MMIO write
+ void nv1_mmio_write32(uint32_t addr, uint32_t val, void* priv)
+ {
+     addr &= (NV1_MMIO_SIZE - 1); // must be power of 2
+-    uint32_t* vram_32 = (uint32_t*)nv1->svga.vram;
+ 
+     // DFB at 1000000
+     if (addr & 0x1000000)
+     {
+-        // temp debug code
+-        uint32_t vram_addr = addr & nv1->vram_amount - 1;
+-        vram_32[vram_addr >> 2] = val;
+-
+-        nv_log("DFB write %08x to %08x (raw addr - %08x)\n", val, vram_addr, addr);
++        nv1_core_write32(nv1->core, addr, val, nv1->svga.vram, nv1->vram_amount);
++        nv1_core_sync();
++        return;
+     }
+-    else
+-        nv1_mmio_dispatch_write(addr, val);
++
++    nv1_mmio_dispatch_write(addr, val);
++}
++
++/* Log the first few thousand core accesses (bring-up aid), then go quiet. */
++static bool
++nv1_log_core_access(void)
++{
++    static uint32_t n = 0;
++    return (n++ < 4000);
+ }
+ 
+ // ensure a read reaches the right part of the emulated gpi
+@@ -409,13 +501,7 @@ uint32_t nv1_mmio_dispatch_read(uint32_t addr)
+     // TODO: PMC_ENABLE et al
+ 
+     switch (addr)
+-    {   
+-        case NV_PMC_START ... NV_PMC_END: // Master Control
+-            ret = nv1_pmc_read(addr);
+-            break;
+-        case NV_PFB_REG_START ... NV_PFB_END: // PFB_START is already a register
+-            ret = nv1_pfb_read(addr);
+-            break; 
++    {
+         case NV1_VGA_RAM_START ... NV1_VGA_RAM_END:
+         case NV_PRM_START ... NV_PRM_END:   // Real Mode Control
+             send_log = false; 
+@@ -453,8 +539,11 @@ uint32_t nv1_mmio_dispatch_read(uint32_t addr)
+             nv_log("EEPROM Control Read addr=%02x command=%02x, data_current=%02x\n", nv1->eeprom.address, nv1->eeprom.command,
+             nv1->eeprom.data_current);
+             break;
+-        default: // set unimplemented
+-            unimpl = true;
++        default: // Ascent: PMC, PFIFO, PTIMER, PGRAPH, PFB, PRAM*, PAUTH, USER -> Rust core
++            nv1_core_tick();
++            ret = nv1_core_read32(nv1->core, addr, nv1->svga.vram, nv1->vram_amount);
++            nv1_core_sync();
++            send_log = nv1_log_core_access();
+             break;
+     }           
+ 
+@@ -480,12 +569,6 @@ void nv1_mmio_dispatch_write(uint32_t addr, uint32_t val)
+ 
+     switch (addr)
+     {
+-        case NV_PMC_START ... NV_PMC_END: // Master Control
+-            nv1_pmc_write(addr, val);
+-            break; 
+-        case NV_PFB_REG_START ... NV_PFB_END: // PFB_START is already a register
+-            nv1_pfb_write(addr, val);
+-            break; 
+         case NV1_VGA_RAM_START ... NV1_VGA_RAM_END:
+         case NV_PRM_START ... NV_PRM_END:
+             send_log = false;
+@@ -529,8 +612,16 @@ void nv1_mmio_dispatch_write(uint32_t addr, uint32_t val)
+             nv_log("EEPROM Control Write, addr=%02x command=%02x, data_current=%02x\n", nv1->eeprom.address, nv1->eeprom.command,
+             nv1->eeprom.data_current);
+             break;
+-        default: // set unimplemented
+-            unimpl = true;
++        default: // Ascent: -> Rust core
++            if (addr == 0x100)
++                nv_log("PMC %s write %08x\n", addr == 0x100 ? "INTR_0" : "INTR_EN_0", val);
++            nv1_core_tick();
++            nv1_core_write32(nv1->core, addr, val, nv1->svga.vram, nv1->vram_amount);
++            nv1_core_sync();
++            send_log = nv1_log_core_access();
++            /* PFB_CONFIG_0 / PFB_START / timing changes may change the native scan-out */
++            if ((addr & 0xFFF000) == 0x600000)
++                svga_recalctimings(&nv1->svga);
+             break;
+     }
+ 
+diff --git a/src/video/nv/nv1/systems/nv1_prm.c b/src/video/nv/nv1/systems/nv1_prm.c
+index 8701c2998..aa23901dd 100644
+--- a/src/video/nv/nv1/systems/nv1_prm.c
++++ b/src/video/nv/nv1/systems/nv1_prm.c
+@@ -17,7 +17,7 @@
+ #include "../nv1.h"
+ 
+ // Check if any of the RMC windows are enabled
+-bool nv1_rmc_window_is_enabled()
++bool nv1_rmc_window_is_enabled(void)
+ {
+     for (int32_t i = 0; i < NV_PBUS_RMC_WINDOW__SIZE_1; i++)
+     {
+@@ -175,10 +175,15 @@ uint32_t nv1_prmc_write_prm(uint32_t addr, uint32_t val)
+             nv1->prm.ignore_1 = val; 
+             break;
+     }
++
++    /* Ascent: the IGNORE registers select VGA vs native scan-out (see nv1_recalc_timings) */
++    if (addr == NV_PRM_IGNORE_0 || addr == NV_PRM_IGNORE_1 || addr == NV_MEMORY_IGNORE_0 || addr == NV_MEMORY_IGNORE_1)
++        svga_recalctimings(&nv1->svga);
++    return 0;
+ }
+ 
+ // init function
+-void nv1_prmc_init()
++void nv1_prmc_init(void)
+ {
+     nv1->prm.intr_en |= (NV_PRM_INTR_EN_0_VBLANK_ENABLED << NV_PRM_INTR_EN_0_VBLANK);
+ 
+diff --git a/src/video/ramdac/vid_ramdac_stg1732.c b/src/video/ramdac/vid_ramdac_stg1732.c
+index c2268f620..a094e284d 100644
+--- a/src/video/ramdac/vid_ramdac_stg1732.c
++++ b/src/video/ramdac/vid_ramdac_stg1732.c
+@@ -34,16 +34,18 @@ uint8_t stg1732_ramdac_uport_read(uint8_t addr, void* priv, svga_t* svga)
+ 
+     switch (addr)
+     {
+-        // i think this is how this is supposed tow ork
++        case SGS_DAC_UPORT_WRITE_PAL_ADDR:
++            ret = ramdac->write_pal_addr;
++            break;
+         case SGS_DAC_UPORT_READ_PAL_ADDR:
+-            ret = ramdac->palette[ramdac->read_pal_addr];
+-            ramdac->read_pal_addr++;
+-            ramdac->read_pal_addr &= (PALETTE_SIZE - 1);
++            ret = ramdac->read_pal_addr;
+             break;
+         case SGS_DAC_UPORT_COLOR:
+-            ret = ramdac->lut[ramdac->read_lut_addr];
+-            ramdac->read_lut_addr++;
+-            ramdac->read_lut_addr &= (LUT_SIZE - 1);
++            ret = ramdac->rgb8[ramdac->read_pal_addr][ramdac->comp_r++];
++            if (ramdac->comp_r == 3) {
++                ramdac->comp_r = 0;
++                ramdac->read_pal_addr++;
++            }
+             break;
+         case SGS_DAC_UPORT_INDEX_HI:
+             ret = (ramdac->index >> 8) & 0xFF;
+@@ -74,16 +76,31 @@ void stg1732_ramdac_uport_write(uint8_t addr, uint8_t val, void* priv, svga_t* s
+ 
+     switch (addr)
+     {
+-        // i think this is how this is supposed tow ork
++        /* Ascent: VGA-style DAC access through PDAC. NVRM loads 8-bit components here.
++           UNVERIFIED: 8-bit width through the user port regardless of the DAC config. */
+         case SGS_DAC_UPORT_WRITE_PAL_ADDR:
+-            ramdac->palette[ramdac->write_pal_addr] = val;
+-            ramdac->write_pal_addr++;
+-            ramdac->write_pal_addr &= (PALETTE_SIZE - 1);
++            ramdac->write_pal_addr = val;
++            ramdac->comp_w         = 0;
+             break;
+         case SGS_DAC_UPORT_COLOR:
+-            ramdac->lut[ramdac->write_lut_addr] = val;
+-            ramdac->write_lut_addr++;
+-            ramdac->write_lut_addr &= (LUT_SIZE - 1);
++            ramdac->rgb8[ramdac->write_pal_addr][ramdac->comp_w++] = val;
++            if (ramdac->comp_w == 3) {
++                uint8_t *c = ramdac->rgb8[ramdac->write_pal_addr];
++                svga->vgapal[ramdac->write_pal_addr].r = c[0] >> 2;
++                svga->vgapal[ramdac->write_pal_addr].g = c[1] >> 2;
++                svga->vgapal[ramdac->write_pal_addr].b = c[2] >> 2;
++                svga->pallook[ramdac->write_pal_addr]  = makecol32(c[0], c[1], c[2]);
++                svga->fullchange                       = changeframecount;
++                ramdac->comp_w                         = 0;
++                ramdac->write_pal_addr++;
++            }
++            break;
++        case SGS_DAC_UPORT_PIXEL_MASK:
++            svga->dac_mask = val;
++            break;
++        case SGS_DAC_UPORT_READ_PAL_ADDR:
++            ramdac->read_pal_addr = val;
++            ramdac->comp_r        = 0;
+             break;
+         case SGS_DAC_UPORT_INDEX_HI:    
+             ramdac->index = (val << 8) | (ramdac->index & 0xFF);
+diff --git a/src/video/ramdac/vid_ramdac_stg1732.h b/src/video/ramdac/vid_ramdac_stg1732.h
+index 3d2d22aec..a9b2a95b7 100644
+--- a/src/video/ramdac/vid_ramdac_stg1732.h
++++ b/src/video/ramdac/vid_ramdac_stg1732.h
+@@ -63,6 +63,11 @@ typedef struct stg1732_ramdac_t {
+     uint8_t palette[PALETTE_SIZE];
+     uint8_t lut[LUT_SIZE];
+     
++    /* Ascent: the user port is the VGA-compatible DAC (RS 0 = write addr, 1 = data, 2 = mask,
++       3 = read addr), with 8-bit components. */
++    uint8_t rgb8[256][3];
++    uint8_t comp_w, comp_r;
++
+     uint8_t data;       // need to save this because this is written separately and can receive data from several rgisters
+     int     type;
+ } stg1732_ramdac_t;
+diff --git a/src/video/vid_table.c b/src/video/vid_table.c
+index 31efd4da3..1a17b59a2 100644
+--- a/src/video/vid_table.c
++++ b/src/video/vid_table.c
+@@ -205,6 +205,9 @@ video_cards[] = {
+     { .device = &tgui9660_pci_device,                           .flags = VIDEO_FLAG_TYPE_NONE      },
+     { .device = &tgui9680_pci_device,                           .flags = VIDEO_FLAG_TYPE_NONE      },
+     { .device = &et4000w32p_pci_device,                         .flags = VIDEO_FLAG_TYPE_NONE      },
++#ifdef USE_NV1
++    { .device = &nv1_device,                                    .flags = VIDEO_FLAG_TYPE_NONE      },
++#endif /* USE_NV1 */
+     /* AGP */
+     { .device = &voodoo_banshee_agp_device,                     .flags = VIDEO_FLAG_TYPE_NONE      },
+     { .device = &velocity_100_agp_device,                       .flags = VIDEO_FLAG_TYPE_NONE      },

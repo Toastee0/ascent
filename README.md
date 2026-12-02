@@ -52,7 +52,7 @@ networking) have run only in the emulator. Expect rough edges.
 | `platform/win95` | the Windows 95 program |
 | `platform/dos` | the DOS program, and `elf2le`, which turns a Rust ELF into a DOS executable |
 | `tools/host-viewer` | a reference renderer and test tools for a modern PC |
-| `emu/` | scripts that build the emulator and run builds in it unattended |
+| `emu/` | scripts that build the emulator and run builds in it unattended; `emu/86box-nv1/` is the patch that adds the NV1 to 86Box |
 | `docs/` | the plan, how the game is put together, how multiplayer works, and what is known about the NV1 |
 | `agents/` | notes for AI coding agents that work on the code; not needed to build or play |
 

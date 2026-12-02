@@ -37,7 +37,9 @@ they can be reused elsewhere (for example, linked into the GPL-licensed 86Box em
 
 - `crates/nv1-model` and `crates/nv1-capi` (the NV1 emulation core and its C interface)
 - `platform/dos/elf2le` (the ELF to LE executable converter)
-- `emu/` (emulator build and test-loop scripts)
+- `emu/` (emulator build and test-loop scripts), except `emu/86box-nv1/ascent-nv1.patch`: that
+  is a patch to 86Box's own source files and is under 86Box's licence, the GNU General Public
+  License version 2 or later
 
 ```
 MIT License

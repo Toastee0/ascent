@@ -9,6 +9,9 @@
   DXX-Rebirth, from NVIDIA's SDK, drivers or samples, from 86Box, or from any other project.
   Those were read to learn behaviour, file formats and register layouts; the code was then
   written new, in Rust. If you find something that looks copied, please open an issue.
+  The one exception is `emu/86box-nv1/ascent-nv1.patch`, the patch that adds the NV1 device to
+  86Box: as a patch it quotes lines of the 86Box files it changes (86Box's and starfrost013's
+  code), and it is under 86Box's licence, GPL version 2 or later.
 - **No confidential or restricted documents.** Third-party material that is marked confidential
   or not for redistribution (NVIDIA's NV1 SDK, Criterion's RenderWare evaluation kit, the
   driver discs) was consulted locally and is not in this repository.

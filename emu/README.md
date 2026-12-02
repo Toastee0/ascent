@@ -20,6 +20,7 @@ Gitignored (`/emu/` in the repo `.gitignore`); `emu/86Box` is its own git repo.
 | `run-in-win95.ps1` | Win95 dev loop |
 | `nv1-vm.ps1`, `nv1-w95-run.ps1` | NV1 Win95 VM (`vm/nv1/w95dx5`): start/drive one instance; run a program from a checkpoint and collect its files |
 | `nv1/NV1STUB.INF` | do-nothing driver for the NV1's PCI function 1 (`VEN_104A&DEV_0009`); see below |
+| `86box-nv1/` | `ascent-nv1.patch`: the fork's changes on top of upstream 86Box + starfrost's skeleton, and how to rebuild the fork from it. Regenerate with `git -C emu/86Box diff 961b5703d HEAD` after changing the fork |
 | `NV1-INTEGRATION.md` | where and how the NV1 device plugs in, including Win95 driver requirements |
 | `_dl/` | downloads (FreeDOS LiteUSB zip, sha256-checked) |
 

@@ -30,6 +30,7 @@ stderr.txt
 !/emu/nv1-vm.ps1
 !/emu/nv1-w95-run.ps1
 !/emu/nv1/
+!/emu/86box-nv1/
 !/emu/voodoo-w95-run.ps1
 !/emu/agent.py
 
